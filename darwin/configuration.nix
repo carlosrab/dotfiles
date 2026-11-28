@@ -52,6 +52,8 @@
       "mas"
     ];
     casks = [
+      # "antigravity"
+      # "antigravity-cli"
       "blip"
       "claude"
       "claude-code"
