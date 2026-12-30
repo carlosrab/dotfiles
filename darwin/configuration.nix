@@ -25,6 +25,34 @@
   nixpkgs = {
     hostPlatform = "aarch64-darwin";
     config.allowUnfree = true;
+
+    overlays = [
+      # clang 23 on macOS rejects pointer type mismatches in these packages.
+      # Both overrides downgrade that error to a warning, as nixpkgs does.
+      (_final: prev: {
+        # Used by powerlevel10k. Remove once
+        # https://github.com/NixOS/nixpkgs/pull/609150 reaches nixpkgs-unstable.
+        gitstatus = prev.gitstatus.override {
+          callPackage = path: args:
+            (prev.callPackage path args).overrideAttrs (old: {
+              env = (old.env or { }) // {
+                NIX_CFLAGS_COMPILE = toString [
+                  (old.env.NIX_CFLAGS_COMPILE or "")
+                  "-Wno-error=incompatible-pointer-types"
+                ];
+              };
+            });
+        };
+
+        # Used to build devenv. Remove once
+        # https://github.com/NixOS/nixpkgs/pull/608337 reaches nixpkgs-unstable.
+        zig_0_16 = prev.zig_0_16.overrideAttrs (old: {
+          cmakeFlags = old.cmakeFlags ++ [
+            "-DCMAKE_C_FLAGS:STRING=-Wno-error=incompatible-pointer-types"
+          ];
+        });
+      })
+    ];
   };
 
   environment = {
